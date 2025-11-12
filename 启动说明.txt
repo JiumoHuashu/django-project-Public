@@ -1,0 +1,43 @@
+电影推荐系统启动说明
+====================
+
+由于 Spark 镜像问题，建议使用简化版启动（仅 Django + PostgreSQL）
+
+快速启动步骤：
+-------------
+
+1. 创建 Docker 网络（如果不存在）
+   docker network create bigdata_network
+
+2. 启动服务
+   docker-compose -f docker-compose.simple.yml up -d --build
+
+3. 等待 30-60 秒让服务启动
+
+4. 初始化数据库
+   docker-compose -f docker-compose.simple.yml exec django_app python manage.py migrate
+   docker-compose -f docker-compose.simple.yml exec django_app python manage.py create_recommendation_table
+
+5. 生成示例数据
+   docker-compose -f docker-compose.simple.yml exec django_app python scripts/generate_sample_data.py
+
+6. 访问应用
+   - Web 应用: http://localhost:8000
+   - 管理后台: http://localhost:8000/admin
+
+示例用户账号：
+-------------
+- 用户名: user_1, user_2, user_3, user_4, user_5
+- 密码: test123
+
+停止服务：
+---------
+docker-compose -f docker-compose.simple.yml down
+
+查看日志：
+---------
+docker-compose -f docker-compose.simple.yml logs django_app
+docker-compose -f docker-compose.simple.yml logs postgres_db
+
+详细说明请查看 START_GUIDE.md
+

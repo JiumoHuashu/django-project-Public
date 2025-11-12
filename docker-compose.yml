@@ -1,0 +1,111 @@
+networks:
+  bigdata_network:
+    external: true # 连接到我们在第 2 步中创建的网络
+
+volumes:
+  postgres_data:
+
+services:
+  # --- HADOOP HDFS ---
+  namenode:
+    image: apache/hadoop:3.3.5
+    container_name: namenode
+    hostname: namenode
+    ports:
+      - "9870:9870"  # NameNode UI
+      - "9000:9000"  # HDFS RPC
+    volumes:
+      - ./hadoop_data/namenode:/opt/hadoop/data/nameNode
+    networks:
+      - bigdata_network
+
+  datanode1:
+    image: apache/hadoop:3.3.5
+    container_name: datanode1
+    hostname: datanode1
+    depends_on:
+      - namenode
+    volumes:
+      - ./hadoop_data/datanode1:/opt/hadoop/data/dataNode
+    networks:
+      - bigdata_network
+
+  # --- APACHE SPARK ---
+  spark-master:
+    image: bitnami/spark:3.5
+    container_name: spark-master
+    hostname: spark-master
+    ports:
+      - "8080:8080"  # Spark Master UI
+      - "7077:7077"  # Spark Master RPC
+    environment:
+      - SPARK_MODE=master
+      - SPARK_RPC_AUTHENTICATE=false
+    networks:
+      - bigdata_network
+    volumes:
+      - ./movie_project/scripts:/app/scripts:ro
+
+  spark-worker-1:
+    image: bitnami/spark:3.5
+    container_name: spark-worker-1
+    hostname: spark-worker-1
+    depends_on:
+      - spark-master
+    ports:
+      - "8081:8081"  # Spark Worker UI
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master:7077
+      - SPARK_RPC_AUTHENTICATE=false
+    networks:
+      - bigdata_network
+    volumes:
+      - ./movie_project/scripts:/app/scripts:ro
+
+  # --- POSTGRESQL 数据库 (我们的数据交换中心) ---
+  postgres_db:
+    image: postgres:13
+    container_name: postgres_db
+    hostname: postgres_db
+    environment:
+      - POSTGRES_DB=django_db
+      - POSTGRES_USER=django_user
+      - POSTGRES_PASSWORD=django_password
+    ports:
+      - "5432:5432" # 仅用于本地调试
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bigdata_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U django_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- DJANGO WEB 应用 ---
+  django_app:
+    build:
+      context: ./movie_project
+      dockerfile: Dockerfile
+    container_name: django_app
+    hostname: django_app
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_HOST=postgres_db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=django_db
+      - POSTGRES_USER=django_user
+      - POSTGRES_PASSWORD=django_password
+      - DJANGO_SECRET_KEY=django-insecure-10)pgmsgh*ly_^nliaen&v!7)!otrngd2^zo03b+_-t3a+91#_
+      - DJANGO_DEBUG=True
+    volumes:
+      - ./movie_project:/app
+    networks:
+      - bigdata_network
+    command: python manage.py runserver 0.0.0.0:8000

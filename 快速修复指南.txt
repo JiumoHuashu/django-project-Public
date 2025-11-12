@@ -1,0 +1,96 @@
+Docker 镜像拉取问题 - 快速修复指南
+=====================================
+
+问题：无法拉取 python:3.11-slim 镜像
+错误：load metadata for docker.io/library/python:3.11-slim
+
+快速解决方案：
+-------------
+
+方案 1: 配置 Docker 镜像加速器（推荐）
+--------------------------------------
+
+1. 打开 Docker Desktop
+2. 点击 Settings (设置)
+3. 选择 Docker Engine
+4. 在 JSON 配置中添加：
+
+{
+  "registry-mirrors": [
+    "https://docker.mirrors.ustc.edu.cn",
+    "https://hub-mirror.c.163.com",
+    "https://mirror.baidubce.com"
+  ]
+}
+
+5. 点击 "Apply & Restart"
+6. 等待 Docker 重启完成
+
+或者运行自动修复脚本：
+powershell -ExecutionPolicy Bypass -File fix_docker.ps1
+
+方案 2: 手动配置 daemon.json
+-----------------------------
+
+1. 创建文件：C:\Users\你的用户名\.docker\daemon.json
+
+2. 添加以下内容：
+
+{
+  "registry-mirrors": [
+    "https://docker.mirrors.ustc.edu.cn",
+    "https://hub-mirror.c.163.com",
+    "https://mirror.baidubce.com"
+  ]
+}
+
+3. 重启 Docker Desktop
+
+方案 3: 测试镜像拉取
+-------------------
+
+配置完成后，测试拉取镜像：
+
+docker pull python:3.11-slim
+
+如果成功，应该看到：
+Status: Downloaded newer image for python:3.11-slim
+
+方案 4: 重新构建
+---------------
+
+镜像拉取成功后，重新构建：
+
+docker-compose -f docker-compose.simple.yml build --no-cache
+docker-compose -f docker-compose.simple.yml up -d
+
+方案 5: 如果仍然失败
+-------------------
+
+如果所有方法都失败，可以：
+
+1. 使用本地运行（不使用 Docker）
+   - 安装 Python 3.11
+   - 安装 PostgreSQL
+   - 直接运行 Django 项目
+
+2. 使用 VPN 或代理
+
+3. 尝试其他 Python 版本：
+   - 修改 Dockerfile 中的 FROM python:3.11-slim
+   - 改为 FROM python:3.10-slim
+
+验证修复：
+---------
+
+1. 检查镜像加速器配置：
+   docker info | findstr "Registry Mirrors"
+
+2. 查看本地镜像：
+   docker images | findstr python
+
+3. 测试拉取：
+   docker pull python:3.11-slim
+
+详细说明请查看：Docker镜像问题解决方案.md
+

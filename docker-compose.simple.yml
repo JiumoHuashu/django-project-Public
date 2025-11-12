@@ -1,0 +1,55 @@
+networks:
+  bigdata_network:
+    external: true
+
+volumes:
+  postgres_data:
+
+services:
+  # --- POSTGRESQL 数据库 ---
+  postgres_db:
+    image: postgres:14
+    container_name: postgres_db
+    hostname: postgres_db
+    environment:
+      - POSTGRES_DB=django_db
+      - POSTGRES_USER=django_user
+      - POSTGRES_PASSWORD=django_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bigdata_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U django_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- DJANGO WEB 应用 ---
+  django_app:
+    build:
+      context: ./movie_project
+      dockerfile: Dockerfile
+    container_name: django_app
+    hostname: django_app
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_HOST=postgres_db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=django_db
+      - POSTGRES_USER=django_user
+      - POSTGRES_PASSWORD=django_password
+      - DJANGO_SECRET_KEY=django-insecure-10)pgmsgh*ly_^nliaen&v!7)!otrngd2^zo03b+_-t3a+91#_
+      - DJANGO_DEBUG=True
+    volumes:
+      - ./movie_project:/app
+    networks:
+      - bigdata_network
+    command: python manage.py runserver 0.0.0.0:8000
+
